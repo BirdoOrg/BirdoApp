@@ -112,6 +112,58 @@ function render_file(projectDATA){
 }
 
 
+function cleanOutputFolder(folder) {
+
+    Print("Preparing output folder: " + folder);
+    var dir = new QDir(folder);
+    // Create folder if it doesn't exist
+    if (!dir.exists()) {
+
+        Print("Output folder does not exist. Creating...");
+        if (!dir.mkpath(folder)) {
+            throw new Error("Could not create output folder: " + folder);
+        }
+
+        return true;
+    }
+
+    // Get all entries, including hidden files and directories
+    var entries = dir.entryList(QDir.AllEntries | QDir.NoDotAndDotDot | QDir.Hidden);
+    for (var i = 0; i < entries.length; i++) {
+
+        var entry = entries[i];
+        var entryPath = dir.filePath(entry);
+        
+        Print("Removing: " + entryPath);
+        var info = new QFileInfo(entryPath);
+        // Directory
+        if (info.isDir()) {
+
+            var subDir = new QDir(entryPath);
+            if (!subDir.removeRecursively()) {
+                throw new Error("Could not remove directory: " + entryPath);
+            }
+
+        } else {
+
+            // File
+            var file = new QFile(entryPath);
+            if (!file.remove()) {
+                throw new Error("Could not remove file: " + entryPath);
+            }
+        }
+    }
+
+    // Verify directory is empty
+    var remaining = dir.entryList(QDir.AllEntries | QDir.NoDotAndDotDot | QDir.Hidden);
+    if (remaining.length > 0) {
+        throw new Error("Output folder is not empty: " + folder);
+    }
+
+    Print("Output folder cleaned successfully.");
+    return true;
+}
+
 function createInterface(projData, config_data, config_json, ui_util){
 	var uiPath = projData.paths.birdoPackage + "ui/BD_RenderFile.ui";
 	this.ui = UiLoader.load(uiPath);
@@ -269,6 +321,7 @@ function createInterface(projData, config_data, config_json, ui_util){
 			this.update_config();
 			Print(config_data);
 
+			cleanOutputFolder(scene.currentProjectPath() + "/frames");
 			var util_export = require(projData.paths.birdoPackage + "utils/render_file_utils.js");
 			util_export.render_file(this, projData, config_data, config_json);
 		
