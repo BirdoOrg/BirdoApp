@@ -8,6 +8,7 @@
 	"ui_file": "ui/dialog.ui",
 	"extra_files": null,
 	"arguments": [],
+	"standalone": false,
 	"permissions": [
 		"SETUP",
         "ANIM",
